@@ -757,6 +757,12 @@ function L3(){
  addLight(0,9,0,[.9,.25,.12],24,1);addLight(-9,3,-9,[.5,.12,.06],8,1);
  pickup(-9.5,9.5,'ammoS',4);pickup(9.5,9.5,'ammoP',8);pickup(-9.5,-9.5,'drink',1);pickup(9.5,0,'ammoS',3);
  boss=spawn('boss',0,-6,{dormant:true,yaw:0});
+ let resupT=8;updaters.push(dt=>{if(!boss||boss.dead||boss.dormant||state!=='play')return;resupT+=dt;
+  const ammo=(P.has.pistol?P.ammo.p:0)+(P.has.shotgun?P.ammo.s:0);const noWeapon=!P.has.katana&&!P.has.pistol&&!P.has.shotgun;
+  if((ammo<4||noWeapon)&&resupT>12&&!inters.some(i=>i.alive&&i.resup)){resupT=0;
+   let best=null,bd=-1;for(const q of[[-9.5,9.5],[9.5,9.5],[-9.5,-9.5],[9.5,-9.5],[-9.5,0],[9.5,0]]){const d=Math.hypot(q[0]-P.pos.x,q[1]-P.pos.z);if(d>bd){bd=d;best=q;}}
+   const kind=P.has.shotgun&&!P.has.pistol?'ammoS':'ammoP',n=kind==='ammoS'?4:10,node=itemNode(kind,best[0],best[1],0,Math.random()*3);
+   const it=inter(best[0],best[1],()=>{if(!P.has.pistol&&kind==='ammoP'){P.has.pistol=true;P.weapon='pistol';}if(kind==='ammoP')P.ammo.p+=n;else P.ammo.s+=n;if(!P.weapon||P.weapon==='katana'&&!P.has.katana)P.weapon=kind==='ammoP'?'pistol':'shotgun';sfx.pick();P.hudT=2.5;node.hide=true;card(kind==='ammoP'?'+'+n+' HANDGUN ROUNDS':'+'+n+' SHELLS');return true;},{node,sy:.4});it.resup=true;sfx.clang?0:0;}});
  triggers.push({z:6.5,fn:()=>{say(['铁笼里的灯泡，亮了。','有什么东西……站了起来。'],()=>{boss.dormant=false;boss.cool=1.2;sfx.roar();setTheme('boss');setObj('击败「锈笼执刑者」。');});flags.bulb=1;}});
  inter(0,-10.2,()=>{if(!flags.bossDead){say(['铁门纹丝不动。','……那个东西还在。']);return false;}
   say(['门的另一边，透出一线白光。'],()=>{state='cut';setTheme(null);fade(1,2.2,0xffffff,()=>{buildLevel(3);});});return false;},{sx:0,sy:1.3,sz:-10.9,r:1.9,sparkle:false});
@@ -789,18 +795,18 @@ function damageEnemy(e,d,kb){if(e.dead)return;e.hp-=d;sfx.hit();spawnBlood(e.pos
  if(e.hp<=0){e.dead=true;e.deadT=0;kills++;sfx.die(e.type==='boss'?.35:.18);pools.push([e.pos.x,e.pos.z,e.type==='boss'?2.6:1.4]);
   if(e.type==='boss'){flags.bulb=0;setTheme(null);tween(2.2,null,()=>{say(['执刑者轰然倒下。铁笼里的灯泡闪了几下，熄灭了。','远处传来门锁弹开的声音。'],()=>{flags.bossDead=true;setObj('穿过处刑室深处那扇打开的门。');exitDoor.col.off=true;tween(1.5,k=>{exitDoor.node.y=k*2.6;});sfx.door();setTheme('other');});});}}}
 function attack(){const w=P.weapon;if(!w||P.atkCD>0||P.stunT>0)return;
- if(w==='katana'){P.swingT=.45;P.atkCD=.6;P.hitAt=.3;sfx.swing();const t=P.target||findTarget(2.6);if(t){const a=yawTo(t.pos.x-P.pos.x,t.pos.z-P.pos.z);if(Math.abs(angDiff(P.yaw,a))<1.2)P.yaw=a;}return;}
- const k=w==='pistol'?'p':'s';if(P.ammo[k]<=0){sfx.click();P.atkCD=.3;P.emptyT=1.6;return;}
+ if(w==='katana'){P.swingT=.45;P.atkCD=.6;P.hitAt=.3;sfx.swing();const t=P.target||findTarget(3.2);if(t){const a=yawTo(t.pos.x-P.pos.x,t.pos.z-P.pos.z);if(Math.abs(angDiff(P.yaw,a))<1.2)P.yaw=a;}return;}
+ const k=w==='pistol'?'p':'s';if(P.ammo[k]<=0){sfx.click();P.atkCD=.3;P.emptyT=1.6;const alt=w==='shotgun'&&P.has.pistol&&P.ammo.p>0?'pistol':w==='pistol'&&P.has.shotgun&&P.ammo.s>0?'shotgun':P.has.katana?'katana':null;if(alt){P.weapon=alt;P.hudT=2;}return;}
  P.ammo[k]--;P.atkCD=w==='pistol'?.42:1.05;P.recoil=1;P.hudT=2;shake=w==='pistol'?.04:.1;(w==='pistol'?sfx.shot:sfx.shotgun)();muzzleT=.06;
  const t=P.target||findTarget(w==='pistol'?14:10);
  if(t){const d=Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z);P.yaw=yawTo(t.pos.x-P.pos.x,t.pos.z-P.pos.z);
   if(w==='pistol'){if(Math.random()<(d<8?.92:.72))damageEnemy(t,19,.15);}else{damageEnemy(t,d<3?55:d<6?38:18,.6);for(const e of enemies){if(e===t||e.dead||e.dormant)continue;const dd=Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z);if(dd<5&&Math.abs(angDiff(P.yaw,yawTo(e.pos.x-P.pos.x,e.pos.z-P.pos.z)))<.4)damageEnemy(e,18,.3);}}}}
-function katanaHit(){let hit=false;for(const e of enemies){if(e.dead||e.dormant)continue;const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d<2.0+e.radius*.6&&Math.abs(angDiff(P.yaw,yawTo(dx,dz)))<1.05){damageEnemy(e,24,.35);hit=true;}}if(hit)shake=.05;}
+function katanaHit(){let hit=false;for(const e of enemies){if(e.dead||e.dormant)continue;const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d<1.75+e.radius*(e.m.root.s||1)&&Math.abs(angDiff(P.yaw,yawTo(dx,dz)))<1.05){damageEnemy(e,24,.35);hit=true;}}if(hit)shake=.05;}
 function hurtPlayer(dmg,src){if(P.invuln>0||!P.alive)return;P.hp-=dmg;P.invuln=.8;P.stunT=.4;P.hurtFx=1;shake=.14;sfx.hurt();spawnBlood(P.pos.x,1.3,P.pos.z,6);const dx=P.pos.x-src.pos.x,dz=P.pos.z-src.pos.z,d=Math.hypot(dx,dz)||1,kb=src.type==='boss'?1.3:.5;for(let i=0;i<8;i++){P.pos.x+=dx/d*kb/8;P.pos.z+=dz/d*kb/8;collide(P.pos,.35);}
  if(curLevel===2){P.pos.x=clamp(P.pos.x,-10.6,10.6);P.pos.z=clamp(P.pos.z,-10.6,10.6);}
  if(P.hp<=0){P.hp=0;P.alive=false;state='dead';P.deadT=0;setTheme(null);sfx.die(.2);}}
 function heal(q){if(P.drinks<=0){if(!q)say(['没有急救药了。']);return;}if(P.hp>=100){if(!q)say(['现在不需要回复。']);return;}P.drinks--;P.hp=Math.min(100,P.hp+45);sfx.heal();}
-function cycleWeapon(){const own=['katana','pistol','shotgun'].filter(k=>P.has[k]);if(!own.length)return;const i=own.indexOf(P.weapon);P.weapon=own[(i+1)%own.length];P.hudT=2.2;}
+function cycleWeapon(){const own=['katana','pistol','shotgun'].filter(k=>P.has[k]&&(k==='katana'||(k==='pistol'?P.ammo.p:P.ammo.s)>0||k===P.weapon));if(!own.length)return;const i=own.indexOf(P.weapon);P.weapon=own[(i+1)%own.length];P.hudT=2.2;}
 let shake=0,muzzleT=0;
 function updPlayer(dt){P.invuln-=dt;P.atkCD-=dt;P.stunT-=dt;P.recoil=Math.max(0,P.recoil-dt*6);P.hudT-=dt;
  const aiming=act('aim')&&!!P.weapon;let mv=0;const slow=P.hp<30?.7:1;
