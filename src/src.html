@@ -857,8 +857,9 @@ function camRay(ox,oz,dx,dz,maxT){let best=maxT;for(const c of colliders){if(c.o
 function updCamera(dt){const back=curLevel===0?3.7:3.3,hgt=curLevel===0?2.25:2.1;
  if(snapCam){camYaw=P.yaw;camDist=back;}
  camYaw+=angDiff(camYaw,P.yaw)*(1-Math.exp(-dt*3.2));
- const f=fwd(camYaw);const want=Math.max(.6,camRay(P.pos.x,P.pos.z,-f.x,-f.z,back)-.3);
- camDist+=(want-camDist)*(1-Math.exp(-dt*(want<camDist?12:1.8)));
+ const f=fwd(camYaw);let hit=camRay(P.pos.x,P.pos.z,-f.x,-f.z,back);for(const o of[-.28,.28]){const ox=P.pos.x+f.z*o,oz=P.pos.z-f.x*o;hit=Math.min(hit,camRay(ox,oz,-f.x,-f.z,back));}
+ let want=Math.max(.9,hit-.35);if(want>camDist&&want<camDist+.25)want=camDist;
+ camDist+=(want-camDist)*(1-Math.exp(-dt*(want<camDist?6:1.4)));
  const des=[P.pos.x-f.x*camDist,hgt,P.pos.z-f.z*camDist],look=[P.pos.x+f.x*1.2,1.1,P.pos.z+f.z*1.2];
  if(snapCam){cam.eye=des.slice();cam.at=look.slice();snapCam=false;return;}
  const k1=1-Math.exp(-dt*4.5),k2=1-Math.exp(-dt*6);for(let i=0;i<3;i++){cam.eye[i]+=(des[i]-cam.eye[i])*k1;cam.at[i]+=(look[i]-cam.at[i])*k2;}}
@@ -953,7 +954,7 @@ function step(dt){T+=dt;textT+=dt;updTweens(dt);
  if(state!=='play')ui.prompt.classList.add('hide');
  for(const u of updaters)u(dt);
  for(const l of lights)if(l.flick){l.t-=dt;if(l.t<=0){l.t=.12+Math.random()*.35;const k=Math.random()<.06?.55:(.82+Math.random()*.22);l.c=l.base.map(v=>v*k);}}
- muzzleT-=dt;updParticles(dt);updRadio();
+ muzzleT-=dt;shake=shake>.003?shake*Math.exp(-dt*9):0;updParticles(dt);updRadio();
  P.hurtFx=Math.max(0,P.hurtFx-dt*2);PU.hurt=P.hurtFx*.5+(P.hp<30&&state==='play'?(.12+.08*Math.sin(T*5)):0);
  P.emptyT-=dt;if(state==='play'&&P.weapon&&(P.hudT>0||act('aim')||P.emptyT>0)){ui.hud.textContent=(P.emptyT>0?'NO AMMO  ':'')+WNAME[P.weapon]+(P.weapon==='pistol'?`　${P.ammo.p}`:P.weapon==='shotgun'?`　${P.ammo.s}`:'');}else ui.hud.textContent='';
  if(state==='title'){titleA+=dt*.05;const cx=Math.sin(titleA)*2.5,cz=-4+Math.cos(titleA)*3;cam.eye=[cx,2.1,cz+7];cam.at=[0,1.8,cz-6];for(const e of enemies){e.m.root.x=e.pos.x;e.m.root.z=e.pos.z;e.m.root.ry=e.yaw;}}
