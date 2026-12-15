@@ -709,7 +709,7 @@ function L2(){
  const H=3.2;
  floorQ(-2,-45,2,6,0,TI.grate,1,{alpha:true});floorQ(-2,-45,2,6,-2.2,TI.rust,2,{c:[.4,.3,.25]});floorQ(-2,-45,2,6,H,TI.ceil,2,{down:true});
  for(const[x0,z0,x1,z1,t]of[[-12,-12,-2,-2,TI.bwall],[2,-24,12,-14,TI.tile],[-12,-36,-2,-26,TI.bwall]]){floorQ(x0,z0,x1,z1,0,t===TI.tile?TI.tile:TI.rust,2);floorQ(x0,z0,x1,z1,H,TI.ceil,2,{down:true});}
- const wz=(x,z0,z1,gaps,t)=>{let s=z0;for(const[a,b]of gaps){if(a>s)box(x-.15,0,s,x+.15,H,a,t,{skip:'d'});s=b;}if(z1>s)box(x-.15,0,s,x+.15,H,z1,t,{skip:'d'});for(const[a,b]of gaps){box(x-.15,H-.6,a,x+.15,H,b,t,{col:false,skip:'d'});box(x-.2,0,a-.12,x+.2,H-.6,a,TI.rust,{skip:'d'});box(x-.2,0,b,x+.2,H-.6,b+.12,TI.rust,{skip:'d'});}};
+ const wz=(x,z0,z1,gaps,t)=>{gaps=gaps.slice().sort((p,q)=>p[0]-q[0]);let s=z0;for(const[a,b]of gaps){if(a>s)box(x-.15,0,s,x+.15,H,a,t,{skip:'d'});s=b;}if(z1>s)box(x-.15,0,s,x+.15,H,z1,t,{skip:'d'});for(const[a,b]of gaps){box(x-.15,H-.6,a,x+.15,H,b,t,{col:false,skip:'d'});box(x-.2,0,a-.12,x+.2,H-.6,a,TI.rust,{skip:'d'});box(x-.2,0,b,x+.2,H-.6,b+.12,TI.rust,{skip:'d'});}};
  const wx=(z,x0,x1,t)=>box(x0,0,z-.15,x1,H,z+.15,t,{skip:'d'});
  wz(-2,-45,6,[[-8,-6],[-32,-30]],TI.bwall);wz(2,-45,6,[[-20,-18]],TI.rust);wx(6,-2,2,TI.rust);wx(-45,-2,2,TI.bwall);
  wx(-2,-12,-2,TI.rust);wx(-12,-12,-2,TI.bwall);wz(-12,-12,-2,[],TI.rust);
